@@ -42,9 +42,12 @@ dape's built-in `ocamlearlybird` configuration.
 
 Set breakpoints with `M-x dape-breakpoint-toggle` (or `C-x C-a b`) on the
 lines where you want execution to pause. Then start a debug session with `M-x
-dape` - it will offer the `ocamlearlybird` config and guess the program path
-based on your current buffer name (e.g., `_build/default/bin/main.bc`). You can
-edit the path in the minibuffer if needed.
+dape` (or `C-x C-a d`) - it will offer the `ocamlearlybird` config and guess
+the program path based on your current buffer name (e.g.,
+`_build/default/bin/main.bc`). You can edit the path in the minibuffer if
+needed.
+
+![C-x C-a b sets a breakpoint on a let binding and C-x C-a d starts ocamlearlybird, which stops there with the local variables and the stack shown next to the source; C-x C-a s steps into the function being called, C-x C-a o steps back out, C-x C-a n moves to the next line, where the binding's value shows up, and C-x C-a c runs the program to the end, with its output in the REPL below](images/neocaml-dape-debugging.gif)
 
 Once the session starts, dape provides the standard debugging commands:
 
