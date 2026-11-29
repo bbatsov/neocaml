@@ -6,6 +6,8 @@
 
 ## main (unreleased)
 
+## 0.11.2 (2026-11-29)
+
 ### Changes
 
 - [#128](https://github.com/bbatsov/neocaml/pull/128): Show what the formatter warns about when it succeeds, so `neocaml-format-buffer` (`C-c C-f`) says why nothing happened when ocamlformat finds no `.ocamlformat` for the file.
