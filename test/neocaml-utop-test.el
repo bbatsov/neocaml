@@ -337,6 +337,11 @@
                  :to-throw)
          (expect (buffer-string) :to-equal "val a : int = 0\nutop[0]> "))))))
 
+(describe "neocaml-utop transcript keys"
+  (it "completes with TAB"
+    (expect (lookup-key neocaml-utop-mode-map (kbd "TAB"))
+            :to-be 'completion-at-point)))
+
 (describe "neocaml-utop completion accumulation"
   (it "collects candidates between start and stop"
     (with-temp-buffer

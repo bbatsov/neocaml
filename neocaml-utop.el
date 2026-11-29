@@ -699,6 +699,7 @@ Active only in the transcript buffer, on the current input line."
   (let ((map (make-sparse-keymap)))
     (set-keymap-parent map comint-mode-map)
     (define-key map (kbd "RET") #'neocaml-utop-return)
+    (define-key map (kbd "TAB") #'completion-at-point)
     (define-key map (kbd "C-c C-z") #'neocaml-utop-switch-to-source)
     (easy-menu-define neocaml-utop-mode-menu map "utop Menu"
       '("utop"

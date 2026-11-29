@@ -15,6 +15,7 @@
 
 ### Bug fixes
 
+- [#131](https://github.com/bbatsov/neocaml/pull/131): Bind `TAB` to completion in the `neocaml-utop` transcript, as documented.
 - [#131](https://github.com/bbatsov/neocaml/pull/131): Keep the prompt of the `neocaml-utop` transcript after the result of an evaluation, which utop sends behind it.
 - [#129](https://github.com/bbatsov/neocaml/pull/129): Fix stops in a dape debugging session opening dune's copy of the source under `_build/default`, with a prompt to switch to the source at every stop: dape now translates ocamlearlybird's paths to the sources.
 
