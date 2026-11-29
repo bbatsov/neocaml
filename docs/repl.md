@@ -225,6 +225,8 @@ information that a raw stream can't, which lets `neocaml-utop`:
 - answer completion from utop's own engine, wired into
   `completion-at-point` in the transcript.
 
+![C-c C-c sends a definition to utop and its type shows up next to it and in the transcript, a second definition with a type error gets the offending expression underlined in the source, and in the transcript TAB completes List.fo from utop's own candidates before the phrase is evaluated](images/neocaml-utop-session.gif)
+
 As in `neocaml-repl`, the locations of errors, warnings and backtraces in
 files (for a file loaded with `C-c C-u`, say) are clickable in the
 transcript, via `compilation-shell-minor-mode`.
