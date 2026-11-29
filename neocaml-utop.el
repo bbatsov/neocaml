@@ -193,6 +193,11 @@ Set to nil to use only the basic transcript font-lock keywords for output."
 (defvar-local neocaml-utop--count -1
   "Number of prompts shown so far, used to number the prompt.")
 
+(defvar-local neocaml-utop--fresh-prompt nil
+  "The prompt at the end of the transcript, while utop has taken no input at it.
+Output that arrives in that time belongs before the prompt; see
+`neocaml-utop--preoutput'.")
+
 (defvar-local neocaml-utop--error-target nil
   "Where to map error offsets for the phrase currently being evaluated.
 A list (BUFFER START END): error character offsets reported by utop are
@@ -525,17 +530,80 @@ itself when the underlying text is edited."
        "")
       (_ ""))))
 
+;; utop writes its messages straight to its stdout, but what the toplevel
+;; prints goes through a pipe first, so a phrase's value reaches us after
+;; the prompt that follows it.  Inserted in that order the value would sit
+;; behind the new prompt, and the transcript would end on a line with no
+;; prompt at all.  So the prompt is kept last: output that arrives while
+;; it's fresh goes in before it.
+
+(defun neocaml-utop--at-bol-p (pending)
+  "Return non-nil if output inserted after PENDING would begin a line.
+PENDING is the text about to be inserted at the process mark."
+  (if (string-empty-p pending)
+      (let ((proc (get-buffer-process (current-buffer))))
+        (or (null proc)
+            (save-excursion
+              (save-restriction
+                (widen)
+                (goto-char (process-mark proc))
+                (bolp)))))
+    (string-suffix-p "\n" pending)))
+
+(defun neocaml-utop--take-back-prompt ()
+  "Remove the fresh prompt from the end of the transcript and return it.
+Return nil when there's no such prompt before the process mark."
+  (when-let* ((prompt neocaml-utop--fresh-prompt)
+              (proc (get-buffer-process (current-buffer)))
+              (end (marker-position (process-mark proc)))
+              (start (- end (length prompt))))
+    (save-restriction
+      (widen)
+      (when (and (>= start (point-min))
+                 (string= (buffer-substring-no-properties start end) prompt))
+        (let ((inhibit-read-only t))
+          (delete-region start end))
+        prompt))))
+
 (defun neocaml-utop--preoutput (string)
   "Parse protocol STRING from utop and return the human-visible text.
-Installed in `comint-preoutput-filter-functions'."
+Installed in `comint-preoutput-filter-functions'.  A prompt stays the
+last thing in the transcript until utop takes input at it: output that
+comes after it is put before it."
   (setq neocaml-utop--partial (concat neocaml-utop--partial string))
-  (let ((lines (split-string neocaml-utop--partial "\n"))
-        (out ""))
+  (let* ((lines (split-string neocaml-utop--partial "\n"))
+         ;; Every line is interpreted before the transcript is touched, so
+         ;; an error in that can't leave it with its prompt taken out.
+         (texts (mapcar (lambda (line)
+                          (cons line (neocaml-utop--handle-line line)))
+                        (butlast lines)))
+         (out "")
+         ;; the fresh prompt, held back to go after whatever follows it
+         (prompt nil))
     ;; The last element is an incomplete line (or "" if STRING ended in \n).
     (setq neocaml-utop--partial (car (last lines)))
-    (dolist (line (butlast lines))
-      (setq out (concat out (neocaml-utop--handle-line line))))
-    out))
+    (pcase-dolist (`(,line . ,text) texts)
+      (cond
+       ((string-prefix-p "prompt:" line)
+        ;; A prompt utop took nothing at gives way to the new one.
+        (unless prompt
+          (neocaml-utop--take-back-prompt))
+        (setq prompt text
+              neocaml-utop--fresh-prompt text))
+       ((string-prefix-p "accept:" line)
+        (setq out (concat out prompt)
+              prompt nil
+              neocaml-utop--fresh-prompt nil)
+        ;; Code sent from a source buffer isn't shown in the transcript,
+        ;; which leaves the prompt it was sent at with nothing after it.
+        (unless (neocaml-utop--at-bol-p out)
+          (setq out (concat out "\n"))))
+       ((string-empty-p text))
+       (t
+        (when (and (null prompt) neocaml-utop--fresh-prompt)
+          (setq prompt (neocaml-utop--take-back-prompt)))
+        (setq out (concat out text)))))
+    (concat out prompt)))
 
 ;;;; Sending phrases
 
@@ -712,6 +780,7 @@ like `neocaml-utop-flavor' are honored."
             (neocaml-utop-mode))
           (setq neocaml-utop--partial "")
           (setq neocaml-utop--count -1)
+          (setq neocaml-utop--fresh-prompt nil)
           (setq neocaml-utop--command-line command)
           (apply #'make-comint-in-buffer "neocaml-utop" (current-buffer)
                  (cadr command) nil (cddr command)))))

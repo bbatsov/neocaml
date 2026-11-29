@@ -267,7 +267,75 @@
     (with-temp-buffer
       (setq neocaml-utop--partial "" neocaml-utop--count -1)
       (expect (neocaml-utop--preoutput "stdout:a\nstdout:b\nprompt:\n")
-              :to-equal "a\nb\nutop[0]> "))))
+              :to-equal "a\nb\nutop[0]> ")))
+
+  (it "keeps the prompt after the output that comes behind it"
+    ;; utop sends a phrase's value after the prompt that follows it
+    (with-temp-buffer
+      (setq neocaml-utop--partial "" neocaml-utop--count -1)
+      (expect (neocaml-utop--preoutput
+               "accept:\nprompt:\nstdout:val x : int = 1\nstdout:val y : int = 2\n")
+              :to-equal "val x : int = 1\nval y : int = 2\nutop[0]> ")))
+
+  (it "starts a new line for the output of input utop took at the prompt"
+    (with-temp-buffer
+      (setq neocaml-utop--partial "" neocaml-utop--count -1)
+      (expect (neocaml-utop--preoutput
+               "prompt:\naccept:0,3\nstderr:Error: boom\nprompt:\n")
+              :to-equal (concat "utop[0]> \n"
+                                (propertize "Error: boom" 'font-lock-face
+                                            'font-lock-warning-face)
+                                "\nutop[1]> ")))))
+
+(describe "neocaml-utop prompt in the transcript"
+  (cl-flet ((with-prompt (fn)
+              ;; Run FN in a transcript that ends in a prompt utop has
+              ;; taken no input at, with a stand-in for the toplevel.
+              (with-temp-buffer
+                (let* ((neocaml-utop-fontify-input nil)
+                       (neocaml-utop-history-file nil)
+                       (proc (make-process :name "neocaml-utop-test"
+                                           :buffer (current-buffer)
+                                           :command '("cat") :noquery t)))
+                  (unwind-protect
+                      (progn
+                        (neocaml-utop-mode)
+                        (insert "val a : int = 0\n")
+                        (insert (neocaml-utop--preoutput "prompt:\n"))
+                        (set-marker (process-mark proc) (point))
+                        (funcall fn))
+                    (delete-process proc))))))
+
+    (it "is moved after output that comes in a later chunk"
+      (with-prompt
+       (lambda ()
+         (expect (neocaml-utop--preoutput "stdout:val x : int = 1\n")
+                 :to-equal "val x : int = 1\nutop[0]> ")
+         (expect (buffer-string) :to-equal "val a : int = 0\n"))))
+
+    (it "is moved in a narrowed transcript too"
+      (with-prompt
+       (lambda ()
+         (narrow-to-region (point-min) (1+ (point-min)))
+         (expect (neocaml-utop--preoutput "stdout:val x : int = 1\n")
+                 :to-equal "val x : int = 1\nutop[0]> ")
+         (widen)
+         (expect (buffer-string) :to-equal "val a : int = 0\n"))))
+
+    (it "gives way to a new prompt when utop took nothing at it"
+      (with-prompt
+       (lambda ()
+         (expect (neocaml-utop--preoutput "stdout:Interrupted.\nprompt:\n")
+                 :to-equal "Interrupted.\nutop[1]> ")
+         (expect (buffer-string) :to-equal "val a : int = 0\n"))))
+
+    (it "stays put when interpreting the output fails"
+      (with-prompt
+       (lambda ()
+         (spy-on 'neocaml-utop--handle-accept :and-throw-error 'error)
+         (expect (neocaml-utop--preoutput "stdout:val x : int = 1\naccept:0,3\n")
+                 :to-throw)
+         (expect (buffer-string) :to-equal "val a : int = 0\nutop[0]> "))))))
 
 (describe "neocaml-utop completion accumulation"
   (it "collects candidates between start and stop"
@@ -574,6 +642,22 @@
                   :to-be-truthy)
           (neocaml-utop-send-region (point-min) (point-max))
           (expect (wait (lambda () (string-match-p "val x : int = 2" (contents transcript))))
+                  :to-be-truthy))))
+
+    (it "puts a result on its own line, with the new prompt after it"
+      (let ((neocaml-utop-history-file nil)
+            (source (neocaml-test-track-buffer (generate-new-buffer "src.ml")))
+            transcript)
+        (with-current-buffer source
+          (insert "let x = 1 + 1")
+          (setq transcript (neocaml-test-track-buffer (neocaml-utop--get-or-create)))
+          (expect (wait (lambda () (string-match-p "utop\\[0\\]> " (contents transcript))))
+                  :to-be-truthy)
+          (neocaml-utop-send-region (point-min) (point-max))
+          (expect (wait (lambda ()
+                          (string-match-p
+                           "utop\\[0\\]> \nval x : int = 2\nutop\\[1\\]> \\'"
+                           (contents transcript))))
                   :to-be-truthy))))
 
     (it "evaluates every phrase of a multi-phrase region"
