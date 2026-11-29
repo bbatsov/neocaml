@@ -170,6 +170,8 @@ correction dune came up with as a diff (`neocaml-dune-promotion-diff`),
 and `C-c C-p` accepts it (`neocaml-dune-promote-file`), reverting the
 buffer to show the new expected output.
 
+![C-c C-c runs a cram test whose expected output is out of date and dune's failure shows up in the compilation buffer, C-c C-r shows the correction as a diff, C-c C-p promotes it and the test file updates in place, and a second C-c C-c passes](images/neocaml-cram-promote.gif)
+
 !!! note
     The `.t` extension is also used by Perl test files. If you work with
     both OCaml and Perl, you may need to override the association for Perl

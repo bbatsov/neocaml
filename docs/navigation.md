@@ -141,6 +141,8 @@ rather than the syntax table, decides where an expression ends.
 | `M-x delete-pair` | `delete-pair` | Remove a matched delimiter pair (unwrap) |
 | `M-x raise-sexp` | `raise-sexp` | Replace the enclosing expression with the one at point |
 
+![C-M-t swaps two arguments of a call, C-M-k kills a parenthesized expression, M-x raise-sexp replaces a Some (...) wrapper with the call inside it, and M-x delete-pair removes the parentheses around an expression](images/neocaml-structural-editing.gif)
+
 `kill-sexp` (`C-M-k`) removes the expression ahead of point in one stroke:
 
 ```ocaml
