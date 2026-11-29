@@ -199,4 +199,33 @@ expr:
         (expect (get-text-property (match-beginning 0) 'face)
                 :to-equal 'font-lock-comment-face)))))
 
+(describe "neocaml-menhir grammar check"
+  (before-all
+    (unless (treesit-language-available-p 'menhir)
+      (signal 'buttercup-pending "tree-sitter menhir grammar not available")))
+
+  (before-each
+    (spy-on 'display-warning))
+
+  (cl-flet ((warnings ()
+              ;; Emacs 31 warns of its own when rules don't fit the grammar
+              (seq-count (lambda (args) (eq (car args) 'neocaml))
+                         (spy-calls-all-args 'display-warning))))
+
+    (it "warns once a session when the grammar predates tree-sitter-menhir 0.6"
+      (spy-on 'neocaml-menhir--grammar-outdated-p :and-return-value t)
+      (let ((neocaml-menhir--grammar-checked nil))
+        (dotimes (_ 2)
+          (with-temp-buffer (neocaml-menhir-mode)))
+        (expect (warnings) :to-equal 1)))
+
+    (it "doesn't warn when the grammar is recent enough"
+      (spy-on 'neocaml-menhir--grammar-outdated-p :and-return-value nil)
+      (let ((neocaml-menhir--grammar-checked nil))
+        (with-temp-buffer (neocaml-menhir-mode))
+        (expect (warnings) :to-equal 0))))
+
+  (it "finds the grammar neocaml-menhir installs recent enough"
+    (expect (neocaml-menhir--grammar-outdated-p) :to-be nil)))
+
 ;;; neocaml-menhir-test.el ends here
