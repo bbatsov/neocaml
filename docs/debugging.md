@@ -25,7 +25,18 @@ dape's built-in `ocamlearlybird` configuration.
     (modes byte exe))
    ```
 
-4. Build with `dune build`.
+4. Turn off dune's mapping of the workspace root in your `dune-project`
+   (dune 3.7 or newer):
+
+   ```
+   (map_workspace_root false)
+   ```
+
+   By default dune records the sources' paths as `/workspace_root/...` in the
+   debug information, and ocamlearlybird can't find the files then: the
+   program runs, but no breakpoint is ever hit.
+
+5. Build with `dune build`.
 
 ## Usage
 
@@ -51,11 +62,11 @@ Once the session starts, dape provides the standard debugging commands:
 ## Caveats
 
 - ocamlearlybird only works with **bytecode** (`.bc`) executables, not native code.
-- For dune >= 3.0, you may need to add `(map_workspace_root false)` to your
-  `dune-project` for breakpoints to resolve correctly.
 - See the [ocamlearlybird documentation](https://github.com/hackwaly/ocamlearlybird)
   for troubleshooting and known limitations.
-- neocaml normally offers to redirect you away from `_build/` files. If this
-  interferes with your debugging workflow, disable it with
-  `(setq neocaml-redirect-build-files nil)`.
+- ocamlearlybird reports the program's position in dune's copies of the
+  sources under `_build/default`. neocaml has dape translate those paths, so a
+  stop takes you to the source file itself. It does this through the
+  `prefix-local` and `prefix-remote` keys of the `ocamlearlybird` config, and
+  leaves them alone if you've set either yourself.
   See [Configuration](configuration.md#build-directory-redirect) for details.
