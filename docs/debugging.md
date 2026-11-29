@@ -50,18 +50,23 @@ Once the session starts, dape provides the standard debugging commands:
 
 | Command | Keybinding | Description |
 |---|---|---|
+| `dape` | `C-x C-a d` | Start a debug session |
 | `dape-next` | `C-x C-a n` | Step over |
-| `dape-step-in` | `C-x C-a i` | Step into |
+| `dape-step-in` | `C-x C-a s` | Step into |
 | `dape-step-out` | `C-x C-a o` | Step out |
 | `dape-continue` | `C-x C-a c` | Continue execution |
 | `dape-breakpoint-toggle` | `C-x C-a b` | Toggle breakpoint at point |
-| `dape-info` | | Show debugger info (variables, stack, breakpoints) |
-| `dape-repl` | | Open the debug REPL |
+| `dape-info` | `C-x C-a i` | Show debugger info (variables, stack, breakpoints) |
+| `dape-repl` | `C-x C-a R` | Open the debug REPL |
 | `dape-quit` | `C-x C-a q` | Stop the debug session |
 
 ## Caveats
 
 - ocamlearlybird only works with **bytecode** (`.bc`) executables, not native code.
+- ocamlearlybird doesn't stop on every line. A breakpoint on a `let` binding
+  or on the first line of a function's body is hit, while one on a `match`
+  arm or on a `fun` passed as an argument often isn't. If the program runs
+  past a breakpoint, move it to the enclosing `let`.
 - See the [ocamlearlybird documentation](https://github.com/hackwaly/ocamlearlybird)
   for troubleshooting and known limitations.
 - ocamlearlybird reports the program's position in dune's copies of the
