@@ -2956,7 +2956,18 @@ the language-specific parts of the mode."
     (let ((modes (plist-get cfg 'modes)))
       (unless (memq 'neocaml-mode modes)
         (plist-put cfg 'modes
-                   (append '(neocaml-mode neocaml-interface-mode) modes))))))
+                   (append '(neocaml-mode neocaml-interface-mode) modes))))
+    ;; ocamlearlybird reports where the program is in dune's copies of
+    ;; the sources under _build/default, so have dape translate those
+    ;; to the sources themselves and back.  The debugger's paths have
+    ;; their symlinks resolved.
+    (unless (or (plist-member cfg 'prefix-local)
+                (plist-member cfg 'prefix-remote))
+      (plist-put cfg 'prefix-local '(expand-file-name (dape-cwd)))
+      (plist-put cfg 'prefix-remote
+                 '(file-name-as-directory
+                   (file-name-concat (file-truename (dape-cwd))
+                                     "_build" "default"))))))
 
 (define-derived-mode neocaml-base-mode prog-mode "OCaml"
   "Base major mode for OCaml files, providing shared setup.

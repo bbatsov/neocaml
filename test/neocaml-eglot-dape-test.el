@@ -48,6 +48,32 @@
                   (list (list 'ocamlearlybird 'modes (list 'tuareg-mode))))
                 (provide 'dape)
                 (plist-get (alist-get 'ocamlearlybird dape-configs) 'modes)))
-            :to-equal '(neocaml-mode neocaml-interface-mode tuareg-mode))))
+            :to-equal '(neocaml-mode neocaml-interface-mode tuareg-mode)))
+
+  (it "has dape translate the debugger's _build/default paths to the sources"
+    (expect (neocaml-test--fresh-emacs-value
+             '(progn
+                (require 'neocaml)
+                (defvar dape-configs
+                  (list (list 'ocamlearlybird 'modes (list 'tuareg-mode))))
+                (defun dape-cwd () "/proj/")
+                (provide 'dape)
+                (let ((cfg (alist-get 'ocamlearlybird dape-configs)))
+                  (list (eval (plist-get cfg 'prefix-local))
+                        (eval (plist-get cfg 'prefix-remote))))))
+            :to-equal '("/proj/" "/proj/_build/default/")))
+
+  (it "leaves the path prefixes of the user's own config alone"
+    (expect (neocaml-test--fresh-emacs-value
+             '(progn
+                (require 'neocaml)
+                (defvar dape-configs
+                  (list (list 'ocamlearlybird 'modes (list 'tuareg-mode)
+                              'prefix-local "/mine/")))
+                (provide 'dape)
+                (let ((cfg (alist-get 'ocamlearlybird dape-configs)))
+                  (list (plist-get cfg 'prefix-local)
+                        (plist-member cfg 'prefix-remote)))))
+            :to-equal '("/mine/" nil))))
 
 ;;; neocaml-eglot-dape-test.el ends here
