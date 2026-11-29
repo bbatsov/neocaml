@@ -76,6 +76,30 @@ With prefix argument FORCE, reinstall even if already installed."
     (let ((treesit-language-source-alist neocaml-menhir-grammar-recipes))
       (treesit-install-language-grammar 'menhir))))
 
+;;; Grammar check
+
+(defvar neocaml-menhir--grammar-checked nil
+  "Non-nil if the menhir grammar has already been checked this session.")
+
+(defun neocaml-menhir--grammar-outdated-p ()
+  "Return non-nil if the installed menhir grammar predates tree-sitter-menhir 0.6.
+Those grammars have no `%merge', which the font-lock rules name, so the
+keywords lose their highlighting."
+  (condition-case nil
+      (progn (treesit-query-compile 'menhir '("%merge" @keyword) t) nil)
+    (treesit-query-error t)))
+
+(defun neocaml-menhir--check-grammar ()
+  "Warn, once a session, if the installed menhir grammar is too old."
+  (unless neocaml-menhir--grammar-checked
+    (setq neocaml-menhir--grammar-checked t)
+    (when (neocaml-menhir--grammar-outdated-p)
+      (display-warning
+       'neocaml
+       "The installed tree-sitter menhir grammar is older than the version \
+required by neocaml-menhir.  Run C-u M-x neocaml-menhir-install-grammar to \
+reinstall it."))))
+
 ;;; Font-lock
 
 (defvar neocaml-menhir--font-lock-settings
@@ -221,6 +245,7 @@ via language injection.
       (neocaml-menhir-install-grammar))
     (unless (treesit-ready-p 'menhir)
       (error "Cannot activate neocaml-menhir-mode without the Menhir grammar")))
+  (neocaml-menhir--check-grammar)
   (treesit-parser-create 'menhir)
 
   ;; Comments (Menhir supports OCaml, C, and line comment styles)
