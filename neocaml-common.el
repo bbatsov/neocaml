@@ -131,20 +131,27 @@ The buffer is piped to PROGRAM, called with ARGS, and only the text
 that changed is replaced (see `neocaml-common--replace-text').
 PROGRAM's stderr goes to a separate file, so its messages never end up
 in the buffer.  When PROGRAM fails, signal a `user-error' with NAME
-\(the command as the user knows it) and the error output."
+\(the command as the user knows it) and the error output.  What it
+warns about when it succeeds is shown in the echo area."
   (let ((outbuf (generate-new-buffer " *neocaml-format*"))
         ;; dune 3.21+ prints `Entering directory' / `Leaving directory'
         ;; on stderr when run inside a project, which would otherwise end
         ;; up around the formatted text.
         (errfile (make-temp-file "neocaml-format-err")))
     (unwind-protect
-        (if (zerop (apply #'call-process-region (point-min) (point-max)
-                          program nil (list outbuf errfile) nil args))
-            (neocaml-common--replace-text outbuf)
-          (user-error "Running %s failed: %s" name
-                      (with-temp-buffer
+        (let ((status (apply #'call-process-region (point-min) (point-max)
+                             program nil (list outbuf errfile) nil args))
+              (errors (with-temp-buffer
                         (insert-file-contents errfile)
+                        (flush-lines "^\\(?:Entering\\|Leaving\\) directory ")
                         (string-trim (buffer-string)))))
+          (unless (zerop status)
+            (user-error "Running %s failed: %s" name errors))
+          (prog1 (neocaml-common--replace-text outbuf)
+            ;; ocamlformat succeeds without formatting anything when it
+            ;; finds no .ocamlformat, and only says so here
+            (unless (string-empty-p errors)
+              (message "%s: %s" name errors))))
       (kill-buffer outbuf)
       (delete-file errfile))))
 

@@ -77,6 +77,26 @@
       (expect (buffer-string) :to-equal "let x = 1\nlet y = 2\n")
       (expect (point) :to-equal 15)))
 
+  (it "shows what ocamlformat warns about when it succeeds"
+    (with-temp-buffer
+      (insert "let x  =  1\n")
+      (spy-on 'message)
+      (neocaml-test-stub-formatter
+       "let x  =  1\n" 0
+       "Entering directory '/proj'\nWarning: Ocamlformat disabled because no project root was found\nLeaving directory '/proj'\n")
+      (neocaml-format-buffer)
+      (expect 'message :to-have-been-called-with
+              "%s: %s" "ocamlformat"
+              "Warning: Ocamlformat disabled because no project root was found")))
+
+  (it "says nothing when ocamlformat has nothing to say"
+    (with-temp-buffer
+      (insert "let x  =  1\n")
+      (spy-on 'message)
+      (neocaml-test-stub-formatter "let x = 1\n" 0 "Entering directory '/proj'\n")
+      (neocaml-format-buffer)
+      (expect 'message :not :to-have-been-called)))
+
   (it "reports ocamlformat's error and leaves the buffer alone on failure"
     (with-temp-buffer
       (insert "let x =\n")
