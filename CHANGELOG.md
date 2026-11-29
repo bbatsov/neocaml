@@ -13,6 +13,10 @@
   - Files with `%merge` functions, attributes after semantic actions, a type variable before a closing brace, a `}` in the postlude, a `{|` in a comment or a character literal such as `'\}'` in an action no longer lose their highlighting from that point on.
 - [#123](https://github.com/bbatsov/neocaml/pull/123): Warn when the installed menhir grammar is older than the one `neocaml-menhir-mode` needs, as `neocaml-dune-mode` does for its grammar.
 
+### Bug fixes
+
+- [#129](https://github.com/bbatsov/neocaml/pull/129): Fix stops in a dape debugging session opening dune's copy of the source under `_build/default`, with a prompt to switch to the source at every stop: dape now translates ocamlearlybird's paths to the sources.
+
 ## 0.11.1 (2026-11-28)
 
 ### Changes
