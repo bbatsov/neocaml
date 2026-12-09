@@ -10,6 +10,7 @@ features:
 - Clickable error locations (via `compilation-shell-minor-mode`)
 - Quick switching between source and REPL with `C-c C-z`
 - Support for both the standard `ocaml` toplevel and [utop](#choosing-a-toplevel)
+- A backend for [neotop](#the-neotop-backend), over nREPL
 
 To get started, enable `neocaml-repl-minor-mode` (which adds REPL
 keybindings to your OCaml buffers), then press `C-c C-z` to start
@@ -300,3 +301,92 @@ message as its tooltip.
     doesn't apply to the standard `ocaml` toplevel. Pick one backend per
     buffer: enable either `neocaml-repl-minor-mode` or
     `neocaml-utop-minor-mode`, since they share the same keybindings.
+
+## The neotop backend
+
+`neocaml-neotop` is a third toplevel integration, for
+[neotop](https://github.com/bbatsov/neotop), an OCaml toplevel that sits
+behind an [nREPL](https://nrepl.org) server. Here neocaml is an nREPL
+client: it sends requests over a socket and every response says which
+request it answers, so nothing has to be guessed from a stream of text.
+You'll need neotop installed, with `neotop-server` on your `PATH`.
+
+Enable the source-buffer minor mode, then press `C-c C-z` to start a
+session:
+
+```emacs-lisp
+(add-hook 'neocaml-base-mode-hook #'neocaml-neotop-minor-mode)
+```
+
+The keybindings are the ones of the other two backends:
+
+| Keybinding | Command | Description |
+|------------|---------|-------------|
+| `C-c C-z` | `neocaml-neotop-switch-to-neotop` | Start neotop or switch to a running session |
+| `C-c C-c` | `neocaml-neotop-send-definition` | Send the definition at point |
+| `C-c C-r` | `neocaml-neotop-send-region` | Send the active region |
+| `C-c C-b` | `neocaml-neotop-send-buffer` | Send the whole buffer |
+| `C-c C-e` | `neocaml-neotop-send-phrase` | Send the phrase at point (code up to `;;`) |
+| `C-c C-s` | `neocaml-neotop-send-phrase-and-step` | Send the phrase, then move to the next one |
+| `C-c C-u` | `neocaml-neotop-load-file` | Load the current file |
+| `C-c C-q` | `neocaml-neotop-interrupt` | Stop the evaluation that's running |
+| `C-c C-k` | `neocaml-neotop-clear-buffer` | Clear the transcript buffer |
+
+It does what `neocaml-utop` does (results echoed in the minibuffer and
+shown inline as a `=> ...` overlay, the part of the code an error is in
+underlined in the source buffer, completion in the transcript, clickable
+error locations, history, tree-sitter highlighting for the input and the
+responses), plus a few things that need a server on the other end:
+
+- Completion works in source buffers as well, with the type of every
+  candidate. It comes after the other completion functions there, so a
+  language server keeps answering first. Turn it off with
+  `neocaml-neotop-completion-at-point`.
+- Eldoc shows the signature of the name at point, as the toplevel knows
+  it, which includes whatever you defined at the prompt
+  (`neocaml-neotop-eldoc`).
+- `M-x neocaml-neotop-doc` shows the signature and the doc comment of a
+  name, and `M-x neocaml-neotop-type-of-region` the type of an expression
+  without evaluating it.
+- `C-c C-q` stops the evaluation that's running and leaves the toplevel
+  and its definitions alone (`C-c C-c` does the same in the transcript).
+- Code that reads standard input (e.g. `read_line ()`) gets a `stdin:`
+  prompt in the minibuffer. `C-g` there interrupts the evaluation.
+- `neocaml-neotop-load-file` sends the contents of the file, and errors
+  in it are reported against the file and underlined in its buffer.
+
+Set `neocaml-neotop-flavor` to `dune` (globally or in `.dir-locals.el`)
+to get a toplevel with the libraries of the current dune project loaded,
+started at the project's root. After you change a library's code,
+`M-x neocaml-neotop-reload` builds the project and loads the libraries
+again, in the same toplevel. `M-x neocaml-neotop-require` loads a findlib
+package, and `neocaml-neotop-server-args` takes extra arguments for the
+server (e.g. `-open`, `-I` or `-require`).
+
+neotop doesn't need a `;;` to end a phrase, so region and buffer sends
+don't add one. In the transcript `RET` still submits the input when it
+ends with `;;` or is a `#` directive, and inserts a newline otherwise, so
+you can type phrases of several lines. `RET` on a blank line submits
+whatever is there.
+
+### Sharing a toplevel
+
+A neotop server can have several clients at once, and they all talk to
+the same toplevel. Start one in a terminal at the root of your project:
+
+```shell
+$ neotop server
+nREPL server started on port 54455 on host 127.0.0.1 - nrepl://127.0.0.1:54455
+```
+
+and join it with `M-x neocaml-neotop-connect`, which offers the port
+from the `.nrepl-port` file the server wrote. A REPL in a terminal
+(`neotop -p PORT`) or a coding agent using the `neotop` commands can be
+on the same server, and a definition any of them makes is there for the
+others. Killing the transcript buffer leaves such a server running, while
+a server that neocaml started itself goes away with its transcript.
+
+!!! note
+    One evaluation runs at a time on a server, and completion, eldoc and
+    the lookups wait for it. While something is running they stay quiet
+    instead of making you wait.
