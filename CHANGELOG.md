@@ -6,6 +6,10 @@
 
 ## main (unreleased)
 
+### New features
+
+- [#135](https://github.com/bbatsov/neocaml/pull/135): Add `neocaml-neotop`, a toplevel integration for [neotop](https://github.com/bbatsov/neotop) that talks nREPL to it: results and precise error underlining in the source buffer as with `neocaml-utop`, plus completion with types and eldoc signatures from the toplevel in source buffers, interrupting an evaluation, a prompt for code that reads standard input, and `neocaml-neotop-connect` to join a server shared with a terminal REPL or a coding agent.
+
 ## 0.11.2 (2026-11-29)
 
 ### Changes
