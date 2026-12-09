@@ -13,6 +13,7 @@
 (require 'neocaml-test-helpers)
 (require 'neocaml-repl)
 (require 'neocaml-utop)
+(require 'neocaml-neotop)
 (require 'neocaml-dune)
 (require 'neocaml-dune-interaction)
 (require 'neocaml-opam)
@@ -83,16 +84,18 @@ either way one of the two commands becomes unreachable."
 
   ;; The REPL backends share their keys on purpose, since a buffer uses one
   ;; or the other, but either can be enabled together with the dune mode.
-  (dolist (name '(neocaml-repl-minor-mode-map neocaml-utop-minor-mode-map))
+  (dolist (name '(neocaml-repl-minor-mode-map neocaml-utop-minor-mode-map
+                  neocaml-neotop-minor-mode-map))
     (it (format "let the dune commands live next to %s" name)
       (expect (neocaml-keys-test--clashes neocaml-dune-interaction-mode-map
                                           (symbol-value name))
               :to-equal nil)))
 
-  (it "give both REPL backends the same keys"
-    (expect (neocaml-keys-test--descriptions neocaml-utop-minor-mode-map)
-            :to-have-same-items-as
-            (neocaml-keys-test--descriptions neocaml-repl-minor-mode-map))))
+  (it "give the REPL backends the same keys"
+    (dolist (map (list neocaml-utop-minor-mode-map neocaml-neotop-minor-mode-map))
+      (expect (neocaml-keys-test--descriptions map)
+              :to-have-same-items-as
+              (neocaml-keys-test--descriptions neocaml-repl-minor-mode-map)))))
 
 (defconst neocaml-keys-test--companions
   '((ocaml-eglot-mode-map ("C-c C-a"))
@@ -107,6 +110,7 @@ ocaml-eglot binds C-c C-a to its own command for switching between the
     (describe (format "neocaml keymaps next to %s" keymap)
       (dolist (name '(neocaml-repl-minor-mode-map
                       neocaml-utop-minor-mode-map
+                      neocaml-neotop-minor-mode-map
                       neocaml-dune-interaction-mode-map))
         (it (format "don't clash in %s" name)
           (expect (neocaml-keys-test--clashes (symbol-value name)
